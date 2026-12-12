@@ -40,7 +40,7 @@
       var fields = (l.f || []).map(function (f) {
         return '<span class="pk-f' + (f[2] ? ' ' + f[2] : '') + '"><em>' + f[0] + '</em><b>' + f[1] + '</b></span>';
       }).join('');
-      html = '<div class="pk-l l-' + l.id + (l.cls ? ' ' + l.cls : '') + '" style="--d:' + (layers.length - 1 - i) + '">' +
+      html = '<div class="pk-l l-' + l.id + (l.cls ? ' ' + l.cls : '') + '" data-css="--d:' + (layers.length - 1 - i) + '">' +
         '<div class="pk-h"><span class="pk-n">' + l.h + (l.u ? '<i>' + l.u + '</i>' : '') + '</span>' + (fields ? '<span class="pk-fs">' + fields + '</span>' : '') + '</div>' +
         html + '</div>';
     }
@@ -128,7 +128,7 @@
     var pk = '';
     for (var i = 0; i < 15; i++) {
       var x = 150 + (i % 5) * 41, y = 34 + Math.floor(i / 5) * 46;
-      pk += '<g class="sp-p" style="--i:' + i + '"><rect class="sp-b" x="' + x + '" y="' + y + '" width="34" height="34" rx="6"/>' +
+      pk += '<g class="sp-p" data-css="--i:' + i + '"><rect class="sp-b" x="' + x + '" y="' + y + '" width="34" height="34" rx="6"/>' +
         '<rect class="sp-h" x="' + x + '" y="' + y + '" width="34" height="10" rx="3"/>' +
         '<text x="' + (x + 17) + '" y="' + (y + 27) + '">' + (i + 1) + '</text></g>';
     }
@@ -186,7 +186,7 @@
         var head = lost ? '' : (l[1] > 0
           ? '<path class="ak-head" d="M' + to + ' ' + y + 'l-9-5v10z"/>'
           : '<path class="ak-head" d="M' + to + ' ' + y + 'l9-5v10z"/>');
-        return '<g class="ak-m ' + l[3] + '" style="--i:' + i + '">' +
+        return '<g class="ak-m ' + l[3] + '" data-css="--i:' + i + '">' +
           '<path class="ak-line" d="M' + from + ' ' + y + 'H' + end + '"/>' + head +
           (lost ? '<path class="ak-x" d="M' + (end - 6) + ' ' + (y - 6) + 'l12 12m0-12l-12 12"/>' : '') +
           '<text class="ak-t" x="' + (xl + xr) / 2 + '" y="' + (y - 5) + '">' + l[2] + '</text></g>';
@@ -233,10 +233,10 @@
       msgs.map(function (m, i) {
         var y = m[0], from = m[1] > 0 ? xl : xr, to = m[1] > 0 ? xr - 6 : xl + 6;
         var head = m[1] > 0 ? '<path class="ak-head" d="M' + to + ' ' + y + 'l-9-5v10z"/>' : '<path class="ak-head" d="M' + to + ' ' + y + 'l9-5v10z"/>';
-        return '<g class="ak-m hs" style="--i:' + i + '"><path class="ak-line" d="M' + from + ' ' + y + 'H' + to + '"/>' + head +
+        return '<g class="ak-m hs" data-css="--i:' + i + '"><path class="ak-line" d="M' + from + ' ' + y + 'H' + to + '"/>' + head +
           '<text class="ak-t b" x="180" y="' + (y - 6) + '">' + m[2] + '</text><text class="ak-t" x="180" y="' + (y + 15) + '">' + m[3] + '</text></g>';
       }).join('') +
-      '<g class="ak-m hs data" style="--i:3"><path class="ak-line" d="M' + (xl + 6) + ' 166H' + (xr - 6) + '"/><path class="ak-head" d="M' + (xr - 6) + ' 166l-9-5v10zM' + (xl + 6) + ' 166l9-5v10z"/>' +
+      '<g class="ak-m hs data" data-css="--i:3"><path class="ak-line" d="M' + (xl + 6) + ' 166H' + (xr - 6) + '"/><path class="ak-head" d="M' + (xr - 6) + ' 166l-9-5v10zM' + (xl + 6) + ' 166l9-5v10z"/>' +
       '<text class="ak-t" x="180" y="160">les données circulent</text></g>' +
       '</svg>';
     var el = figure('handshake', replayBtn() + svg, 'La poignée de main TCP : SYN, SYN-ACK, ACK, puis les données circulent');
@@ -248,7 +248,7 @@
   /* ---------- Les 4 couches ---------- */
   B.layers = function () {
     var html = '<div class="ly">' + RX.COUCHES.map(function (c, i) {
-      return '<div class="ly-row l-' + c.id + '" style="--i:' + i + '">' +
+      return '<div class="ly-row l-' + c.id + '" data-css="--i:' + i + '">' +
         '<span class="ly-n"><b>' + c.nom + '</b><small>' + c.metier + '</small></span>' +
         '<span class="ly-p">' + c.proto + '</span>' +
         '<span class="ly-d">' + c.d + '</span></div>';

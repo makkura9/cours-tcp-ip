@@ -85,7 +85,7 @@
     return '<svg class="hero" viewBox="0 0 360 160" role="img" aria-label="Le voyage de Bip : ton ordinateur, le routeur, le DNS, Internet, puis le serveur">' +
       '<path class="hero-route" d="' + ROUTE + '"/>' +
       stops.map(function (s, i) {
-        return '<g class="hero-stop" style="--i:' + i + '"><circle cx="' + s[2] + '" cy="' + s[3] + '" r="23"/>' +
+        return '<g class="hero-stop" data-css="--i:' + i + '"><circle cx="' + s[2] + '" cy="' + s[3] + '" r="23"/>' +
           '<use href="#i-' + s[0] + '" x="' + (s[2] - 15) + '" y="' + (s[3] - 15) + '" width="30" height="30"/>' +
           '<text x="' + s[2] + '" y="' + (s[3] + 41) + '">' + s[1] + '</text></g>';
       }).join('') +
@@ -106,7 +106,7 @@
       '<form class="label-card start" novalidate>' +
         '<div class="lc-row"><span>Expéditeur</span><span>' + P.length + ' parties · ' + dur + ' min</span></div>' +
         '<label for="nom">Ton prénom</label>' +
-        '<input id="nom" name="nom" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Pour ta fiche imprimable" value="' + esc(state.nom) + '">' +
+        '<input id="nom" name="nom" type="text" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Pour ta fiche imprimable" value="' + esc(state.nom) + '">' +
         '<button class="btn primary big" type="submit">' + (started ? 'Reprendre' : 'C’est parti') + ' ' + ico('next') + '</button>' +
         (started ? '<p class="lc-prog">' + ico('star', 'star') + ' ' + totalStars() + ' / ' + (P.length * 3) + ' · ' + doneCount() + ' partie' + (doneCount() > 1 ? 's' : '') + ' sur ' + P.length + '</p>' : '') +
         '<div class="barcode" aria-hidden="true"></div>' +
@@ -115,14 +115,17 @@
         '<button class="link-btn" type="button" data-act="qr">' + ico('qr') + ' Afficher le QR code du site</button>' +
         '<a class="link-btn" href="#/projection">' + ico('screen') + ' Mode projection (pour le prof)</a>' +
         '<p class="note">Ta progression reste enregistrée sur cet appareil, nulle part ailleurs.</p>' +
+        (started || state.nom ? '<button class="link-btn danger" type="button" data-act="reset">Ordinateur partagé ? Effacer la progression précédente</button>' : '') +
       '</div></section>');
     el.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault();
-      state.nom = el.querySelector('#nom').value.trim().slice(0, 30);
+      state.nom = RX.cleanNom(el.querySelector('#nom').value);
       RX.store.save(state);
       location.hash = '#/parcours';
     });
     el.querySelector('[data-act="qr"]').addEventListener('click', qrModal);
+    var rst = el.querySelector('[data-act="reset"]');
+    if (rst) rst.addEventListener('click', confirmReset);
     show(el, 'home');
   }
 
@@ -131,12 +134,12 @@
     var nxt = nextIndex(), all = nxt === P.length;
     var stations = P.map(function (p, i) {
       var r = res(p), b = state.bonus[p.id];
-      return '<li class="station' + (r ? ' is-done' : '') + (i === nxt ? ' is-next' : '') + '" style="--c:' + p.c + '">' +
+      return '<li class="station' + (r ? ' is-done' : '') + (i === nxt ? ' is-next' : '') + '" data-css="--c:' + p.c + '">' +
         '<a class="st-btn" href="#/p/' + p.id + '">' +
           '<span class="st-node">' + ico(p.icone) + (r ? '<span class="st-check">' + ico('check') + '</span>' : '') + '</span>' +
           '<span class="st-info"><span class="st-k">Partie ' + (i + 1) + ' · ' + p.duree + ' min' + (p.finale ? ' · mission finale' : '') + '</span>' +
           '<span class="st-t">' + p.titre + '</span><span class="st-s">' + p.sous + '</span>' +
-          (r ? RX.starsHtml(r.stars) + '<span class="st-sc">' + r.e + ' / ' + r.t + '</span>' : '<span class="st-go">' + (i === nxt ? 'Commencer' : 'À faire') + '</span>') +
+          (r ? RX.starsHtml(r.stars) + '<span class="st-sc">' + esc(r.e) + ' / ' + esc(r.t) + '</span>' : '<span class="st-go">' + (i === nxt ? 'Commencer' : 'À faire') + '</span>') +
           (b ? '<span class="st-bonus">' + ico('target') + ' Défi relevé</span>' : '') +
           '</span></a></li>';
     }).join('');
@@ -147,7 +150,7 @@
       '<p class="hub-sub">' + (all ? 'Tout le parcours est terminé. Imprime ta fiche, ou relève les défis bonus.' : 'Chaque partie commence par une <b>explication du prof</b>, puis c’est à toi de jouer. Avance au rythme de la classe.') + '</p>' +
       '<div class="route"><svg class="route-svg" aria-hidden="true"><path class="r-bg"/><path class="r-done"/></svg>' +
       '<ol class="stations">' + stations +
-        '<li class="station finish' + (all ? ' is-next' : '') + '" style="--c:#FF5A36"><a class="st-btn" href="#/bilan">' +
+        '<li class="station finish' + (all ? ' is-next' : '') + '" data-css="--c:#FF5A36"><a class="st-btn" href="#/bilan">' +
         '<span class="st-node">' + ico('flag') + '</span>' +
         '<span class="st-info"><span class="st-k">Arrivée</span><span class="st-t">Bilan &amp; fiche</span>' +
         '<span class="st-s">Ce qu’il faut retenir, et ta fiche à imprimer</span></span></a></li>' +
@@ -217,13 +220,13 @@
     opts = opts || {};
     var scene = null, el;
     if (s.devine) {
-      el = h('<article class="slide slide-q" style="--c:' + p.c + '">' +
+      el = h('<article class="slide slide-q" data-css="--c:' + p.c + '">' +
         '<p class="slide-k">' + ico('bulb') + ' À ton avis ?</p>' +
         '<div class="slide-q-in"><span class="slide-q-bip">' + ico('bip') + '</span><h2 class="slide-q-t">' + s.t + '</h2></div>' +
         '<p class="slide-q-hint">' + (opts.proj ? 'Discutez-en, puis passez à la carte suivante.' : 'Réfléchis un instant… La réponse est sur la carte suivante.') + '</p></article>');
       return { el: el, scene: null };
     }
-    el = h('<article class="slide' + (s.extra ? ' extra' : '') + (s.v ? ' has-v' : '') + (s.v && s.v.name === 'map' ? ' v-map' : '') + '" style="--c:' + p.c + ';--ct:' + p.ct + '">' +
+    el = h('<article class="slide' + (s.extra ? ' extra' : '') + (s.v ? ' has-v' : '') + (s.v && s.v.name === 'map' ? ' v-map' : '') + '" data-css="--c:' + p.c + ';--ct:' + p.ct + '">' +
       '<div class="slide-v"></div>' +
       '<div class="slide-txt"><p class="slide-k">' + (s.extra ? ico('target') + ' ' : '') + s.k + '</p><h2 class="slide-t">' + s.t + '</h2>' +
       s.p.map(function (x) { return '<p class="slide-p">' + x + '</p>'; }).join('') +
@@ -242,7 +245,7 @@
     var idx = P.indexOf(p);
     var bonus = !!opts.bonus, steps = bonus ? p.bonus : p.steps, nSteps = steps.length;
     var cur = -1, earned = 0, total = 0, missed = {}, stepE = 0, stepT = 0, sceneCtl = null;
-    var el = h('<section class="partie" style="--c:' + p.c + ';--ct:' + p.ct + '">' +
+    var el = h('<section class="partie" data-css="--c:' + p.c + ';--ct:' + p.ct + '">' +
       '<header class="m-top"><a class="icon-btn" href="#/parcours" aria-label="Quitter et revenir au parcours">' + ico('x') + '</a>' +
       '<div class="m-mid"></div>' +
       '<button class="icon-btn memo-btn" type="button" aria-label="Mémo : ce qu’il faut retenir">' + ico('memo') + '</button></header>' +
@@ -437,7 +440,7 @@
       var node = h('<div class="outro">' +
         '<div class="stamp s' + stars + '"><span class="stamp-k">Partie ' + (idx + 1) + '</span>' + RX.starsHtml(stars) + '<span class="stamp-t">Validée</span></div>' +
         '<p class="outro-score"><b>' + earned + '</b> / ' + total + ' <span>du premier coup</span></p>' +
-        (isBest ? '' : '<p class="note">Ton meilleur score reste ' + prev.e + ' / ' + prev.t + '.</p>') +
+        (isBest ? '' : '<p class="note">Ton meilleur score reste ' + esc(prev.e) + ' / ' + esc(prev.t) + '.</p>') +
         '<div class="memo-card"><h2>À retenir</h2>' + memoHtml(keys, missed) + '</div>' +
         (p.bonus.length ? '<div class="wait-card">' + ico('target') + '<div><p class="wait-t">En avance sur la classe ?</p><p>Relève le défi bonus en attendant la suite.</p>' +
           '<button class="btn small" type="button" data-act="bonus">' + ico('target') + ' Défi bonus</button></div></div>' : '') +
@@ -493,8 +496,8 @@
         '<div><b>' + tt.pct + ' %</b><span>du premier coup</span></div></div>' +
         '<ul class="tk-list">' + P.map(function (p, i) {
           var r = res(p);
-          return '<li style="--c:' + p.c + '"><a href="#/p/' + p.id + '"><span class="tk-n">' + (i + 1) + '</span><span class="tk-t">' + p.titre + '</span>' +
-            (r ? RX.starsHtml(r.stars) + '<span class="tk-s">' + r.e + '/' + r.t + '</span>' : '<span class="tk-todo">à faire</span>') + '</a></li>';
+          return '<li data-css="--c:' + p.c + '"><a href="#/p/' + p.id + '"><span class="tk-n">' + (i + 1) + '</span><span class="tk-t">' + p.titre + '</span>' +
+            (r ? RX.starsHtml(r.stars) + '<span class="tk-s">' + esc(r.e) + '/' + esc(r.t) + '</span>' : '<span class="tk-todo">à faire</span>') + '</a></li>';
         }).join('') + '</ul>' +
         '<div class="barcode" aria-hidden="true"></div>' +
       '</div>' +
@@ -505,28 +508,17 @@
       '<p class="note">Pas d’imprimante ? Choisis « Enregistrer au format PDF » dans la fenêtre d’impression.</p>' +
       '<details class="memo-all" open><summary>Tout ce qu’il faut retenir</summary>' +
         P.map(function (p, i) {
-          return '<section class="memo-g" style="--c:' + p.c + '"><h3><span>' + (i + 1) + '</span>' + p.titre + '</h3>' + memoHtml(p.memo, missedSet) + '</section>';
+          return '<section class="memo-g" data-css="--c:' + p.c + '"><h3><span>' + (i + 1) + '</span>' + p.titre + '</h3>' + memoHtml(p.memo, missedSet) + '</section>';
         }).join('') + '</details>' +
       '<div class="bilan-qr">' + RX.qrSvg(RX.siteUrl()) + '<div><p>Pour revenir plus tard</p><p class="mono-url">' + prettyUrlHtml() + '</p></div></div>' +
       '<button class="link-btn danger" type="button" data-act="reset">Effacer ma progression et tout recommencer</button>' +
       '</section>');
     el.querySelector('.tk-nom input').addEventListener('input', function (e) {
-      state.nom = e.target.value.trim().slice(0, 30);
+      state.nom = RX.cleanNom(e.target.value);
       RX.store.save(state);
     });
     el.querySelector('[data-act="print"]').addEventListener('click', function () { buildPrint(); window.print(); });
-    el.querySelector('[data-act="reset"]').addEventListener('click', function () {
-      var d = modal('<h2>Tout effacer ?</h2><p>Tes étoiles et tes scores seront supprimés de cet appareil.</p>' +
-        '<div class="row"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-yes>Effacer</button></div>');
-      d.querySelector('[data-yes]').addEventListener('click', function () {
-        RX.store.clear();
-        state = RX.store.load();
-        lastPos = null;
-        celebrated = false;
-        d.close();
-        location.hash = '#/';
-      });
-    });
+    el.querySelector('[data-act="reset"]').addEventListener('click', confirmReset);
     show(el, 'bilan');
     if (done === P.length && !celebrated) { celebrated = true; setTimeout(function () { RX.fx.confetti(140); }, 400); }
   }
@@ -540,9 +532,9 @@
       '<p class="hub-sub">Les cartes d’explication de chaque partie, en plein écran. Flèches du clavier ou clic pour avancer, Échap pour revenir ici.</p>' +
       '<div class="proj-grid">' +
         '<a class="proj-card join" href="#" data-act="qr"><span class="pc-n">' + ico('qr') + '</span><span><b>Faire venir les élèves</b><small>QR code et adresse du site</small></span></a>' +
-        '<a class="proj-card" href="#/projection/carte" style="--c:#FF5A36"><span class="pc-n">' + ico('map') + '</span><span><b>La carte du voyage</b><small>Zones, propriétaires, adresses, trajet</small></span></a>' +
+        '<a class="proj-card" href="#/projection/carte" data-css="--c:#FF5A36"><span class="pc-n">' + ico('map') + '</span><span><b>La carte du voyage</b><small>Zones, propriétaires, adresses, trajet</small></span></a>' +
         P.map(function (p, i) {
-          return '<a class="proj-card" href="#/projection/' + p.id + '" style="--c:' + p.c + '"><span class="pc-n">' + (i + 1) + '</span><span><b>' + p.titre + '</b><small>' + p.slides.length + (p.slides.length > 1 ? ' cartes · ' : ' carte · ') + p.prof + ' min · ' + p.sous + '</small></span></a>';
+          return '<a class="proj-card" href="#/projection/' + p.id + '" data-css="--c:' + p.c + '"><span class="pc-n">' + (i + 1) + '</span><span><b>' + p.titre + '</b><small>' + p.slides.length + (p.slides.length > 1 ? ' cartes · ' : ' carte · ') + p.prof + ' min · ' + p.sous + '</small></span></a>';
         }).join('') +
       '</div></section>');
     el.querySelector('[data-act="qr"]').addEventListener('click', function (e) { e.preventDefault(); qrModal(); });
@@ -558,7 +550,7 @@
 
   function projDeck(p, start) {
     var idx = P.indexOf(p), i = Math.max(0, Math.min(start || 0, p.slides.length - 1)), sceneCtl = null;
-    var el = h('<section class="proj" style="--c:' + p.c + ';--ct:' + p.ct + '">' +
+    var el = h('<section class="proj" data-css="--c:' + p.c + ';--ct:' + p.ct + '">' +
       '<header class="proj-top"><a class="icon-btn" href="#/projection" aria-label="Retour au menu de projection">' + ico('x') + '</a>' +
       '<p class="proj-title"><span>Partie ' + (idx + 1) + '</span>' + p.titre + '</p>' +
       '<p class="proj-count"></p>' +
@@ -608,7 +600,7 @@
     var opts = [
       ['zones', 'Noms des zones', true], ['owners', 'Propriétaires', false], ['ips', 'Adresses IP', false], ['pub', 'Adresse publique du routeur', false]
     ];
-    var el = h('<section class="proj proj-map" style="--c:#FF5A36;--ct:#FFE3DC">' +
+    var el = h('<section class="proj proj-map" data-css="--c:#FF5A36;--ct:#FFE3DC">' +
       '<header class="proj-top"><a class="icon-btn" href="#/projection" aria-label="Retour au menu de projection">' + ico('x') + '</a>' +
       '<p class="proj-title"><span>Carte</span>Le voyage d’un paquet</p><p class="proj-count"></p>' +
       '<button class="icon-btn" type="button" data-act="full" aria-label="Plein écran">' + ico('full') + '</button></header>' +
@@ -661,7 +653,7 @@
         '<h1>TCP/IP</h1><p class="ps-sub">' + esc(S.sousTitre) + ' · ma fiche · ' + esc(S.titre) + '</p>' +
         '<dl class="ps-meta"><div><dt>Prénom</dt><dd>' + (state.nom ? esc(state.nom) : '<span class="ps-blank"></span>') + '</dd></div>' +
         '<div><dt>Date</dt><dd>' + date + '</dd></div>' +
-        '<div><dt>Résultat</dt><dd>' + (done ? stars + ' étoiles sur ' + (P.length * 3) + ' · ' + tt.e + ' / ' + tt.t + ' du premier coup' : 'aucune partie terminée') + '</dd></div>' +
+        '<div><dt>Résultat</dt><dd>' + (done ? esc(stars) + ' étoiles sur ' + (P.length * 3) + ' · ' + esc(tt.e) + ' / ' + esc(tt.t) + ' du premier coup' : 'aucune partie terminée') + '</dd></div>' +
         (revoir.length ? '<div><dt>À revoir</dt><dd>' + revoir.map(function (k) { return NOT[k].t; }).join(' · ') + '</dd></div>' : '') +
         '</dl>' +
       '</div><div class="ps-qr">' + RX.qrSvg(url) + '<p>Pour revenir au cours, scanne ce code ou va sur</p><p class="ps-url">' + prettyUrlHtml() + '</p></div></header>' +
@@ -682,17 +674,35 @@
       P.map(function (p, i) {
         var r = res(p);
         return '<tr><td>' + (i + 1) + '</td><td><b>' + p.titre + '</b></td><td>' + p.sous + '</td>' +
-          (r ? '<td class="ps-st">' + plainStars(r.stars) + '</td><td>' + r.e + ' / ' + r.t + '</td>' : '<td colspan="2" class="ps-todo">à faire</td>') + '</tr>';
+          (r ? '<td class="ps-st">' + plainStars(r.stars) + '</td><td>' + esc(r.e) + ' / ' + esc(r.t) + '</td>' : '<td colspan="2" class="ps-todo">à faire</td>') + '</tr>';
       }).join('') + '</tbody></table></section>' +
       '<footer class="ps-foot"><span>' + esc(S.titre) + ' · ' + esc(S.cours) + '</span><span>' + esc(prettyUrl()) + '</span></footer>' +
       '</article>');
+    RX.css(sheet);   // variables CSS du paquet encapsulé (data-css)
     var m = RX.map.make({ state: 'all', layout: 'w', legend: true });
     sheet.querySelector('.ps-map-in').appendChild(m.el);
   }
   window.addEventListener('beforeprint', buildPrint);
 
+  /* ================= EFFACEMENT (bilan et accueil) ================= */
+  function confirmReset() {
+    var d = modal('<h2>Tout effacer ?</h2><p>Le prénom, les étoiles, les scores et les défis relevés seront supprimés de cet appareil.</p>' +
+      '<div class="row"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-yes>Effacer</button></div>');
+    d.querySelector('[data-yes]').addEventListener('click', function () {
+      RX.store.clear();
+      state = RX.store.load();
+      lastPos = null;
+      celebrated = false;
+      d.close();
+      goHome();
+    });
+  }
+  function goHome() {
+    if (location.hash === '#/') route(); else location.hash = '#/';
+  }
+
   /* ================= NAVIGATION ================= */
-  function route() {
+  function render() {
     var path = location.hash.replace(/^#\/?/, '');
     if (path === 'parcours') return hub();
     if (path === 'bilan') return bilan();
@@ -709,6 +719,20 @@
       if (found) return partie(found, { bonus: !!mm[2] });
     }
     home();
+  }
+  /** Échec sécurisé : message neutre (aucun détail technique à l'écran) et sortie possible. */
+  function route() {
+    try { render(); }
+    catch (err) {
+      if (window.console) console.error(err); // détail réservé à la console de développement
+      var el = h('<section class="home"><h1 class="hub-title">Oups, un souci d’affichage</h1>' +
+        '<p class="lead">La progression enregistrée sur cet appareil semble illisible.</p>' +
+        '<button class="btn primary big" type="button">Effacer et recommencer</button></section>');
+      el.querySelector('button').addEventListener('click', function () {
+        RX.store.clear(); state = RX.store.load(); lastPos = null; celebrated = false; goHome();
+      });
+      show(el, 'home');
+    }
   }
   window.addEventListener('hashchange', route);
 
