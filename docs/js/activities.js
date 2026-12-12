@@ -528,13 +528,14 @@
     function draw(newest) {
       if (!layers.length) { pkBox.innerHTML = '<p class="build-empty">Pour l’instant, rien à envoyer…</p>'; return; }
       pkBox.innerHTML = RX.packetHtml(layers.map(function (l) { return l; }), { cls: 'pk-build' });
+      RX.css(pkBox);
       var outer = pkBox.querySelector('.pk > .pk-l');
       if (newest && outer) outer.classList.add('new');
     }
 
     function askMessage() {
       task.innerHTML = '';
-      task.appendChild(h('<p class="enc-k" style="--lc:' + COUCHE.app.c + '"><span>Couche Application</span>Le message</p>'));
+      task.appendChild(h('<p class="enc-k" data-css="--lc:' + COUCHE.app.c + '"><span>Couche Application</span>Le message</p>'));
       task.appendChild(h('<h3 class="q q2">Quel message ton navigateur doit-il envoyer au serveur ?</h3>'));
       var box = h('<div class="opts code"></div>');
       var missed = false, done = false;
@@ -572,12 +573,12 @@
         return askField(want);
       }
       task.innerHTML = '';
-      task.appendChild(h('<p class="enc-k" style="--lc:#B197FF"><span>On descend les couches</span>Quelle enveloppe ajouter maintenant ?</p>'));
+      task.appendChild(h('<p class="enc-k" data-css="--lc:#B197FF"><span>On descend les couches</span>Quelle enveloppe ajouter maintenant ?</p>'));
       var chips = h('<div class="chips enc-chips"></div>');
       var missed = false, done = false;
       RX.shuffle(remaining).forEach(function (id) {
         var e = M.entetes[id];
-        var b = h('<button class="chip enc-chip" type="button" style="--lc:' + COUCHE[id].c + '">' + e.nom + '<small>' + e.couche + '</small></button>');
+        var b = h('<button class="chip enc-chip" type="button" data-css="--lc:' + COUCHE[id].c + '">' + e.nom + '<small>' + e.couche + '</small></button>');
         b.addEventListener('click', function () {
           if (done) return;
           if (id === want) {
@@ -602,7 +603,7 @@
     function askField(id) {
       var e = M.entetes[id];
       task.innerHTML = '';
-      task.appendChild(h('<p class="enc-k" style="--lc:' + COUCHE[id].c + '"><span>Couche ' + e.couche + '</span>' + e.nom + '</p>'));
+      task.appendChild(h('<p class="enc-k" data-css="--lc:' + COUCHE[id].c + '"><span>Couche ' + e.couche + '</span>' + e.nom + '</p>'));
       if (e.fixes) task.appendChild(h('<p class="enc-fixed">' + e.fixes.map(function (f) { return '<span><em>' + f[0] + '</em><b>' + f[1] + '</b></span>'; }).join('') + '</p>'));
       task.appendChild(h('<h3 class="q q2">' + e.q + '</h3>'));
       if (id === 'int') task.appendChild(h('<details class="enc-help"><summary>' + ico('book') + 'Revoir la réponse du DNS</summary>' +
