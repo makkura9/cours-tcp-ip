@@ -25,13 +25,13 @@ autonomie**, corrigés et expliqués immédiatement. Un **défi bonus** occupe l
 (message HTTP → segment TCP → paquet IP → trame), puis suivre son voyage animé
 sur la carte, aller et retour.
 
-## Les deux livrables
+## Contenu du dépôt
 
 - **`docs/`** : le site des élèves (publié avec GitHub Pages).
-- **`prof/guide-prof.pdf`** : le guide du professeur — déroulé minuté, script
-  des points prof, toutes les réponses commentées, carte de référence avec
-  toutes les adresses, points de vigilance, précisions scientifiques,
-  questions fréquentes des élèves, glossaire.
+
+Le guide du professeur (déroulé minuté, script des points prof, réponses
+commentées, carte de référence, précisions scientifiques…) est conservé hors de
+ce dépôt : un dépôt public est lisible par tous, élèves compris.
 
 ## Mettre le site en ligne (GitHub Pages)
 
@@ -41,9 +41,7 @@ sur la carte, aller et retour.
 3. Après une à deux minutes, le site est disponible à l’adresse
    <https://makkura9.github.io/cours-tcp-ip/>.
 
-Seul le dossier `docs/` est publié : le guide du professeur n’apparaît pas sur
-le site des élèves. Il reste toutefois visible dans le dépôt si celui-ci est
-public.
+Seul le dossier `docs/` est publié.
 
 Le lien et le QR code affichés dans le site reprennent automatiquement
 l’adresse à laquelle il est consulté. L’adresse écrite dans `docs/js/data.js`
@@ -85,7 +83,7 @@ l’adresse à laquelle il est consulté. L’adresse écrite dans `docs/js/data
 
 Les simplifications du cours (numérotation TCP 1, 2, 3, traduction d’adresses,
 trames Wi-Fi, noms des couches…) sont détaillées dans la partie « Précisions
-scientifiques » du guide.
+scientifiques » du guide du professeur.
 
 ## Modifier le contenu
 
@@ -119,26 +117,11 @@ Types d’exercices :
 `fb` est l’explication affichée après la réponse ; `notion` est la clé de
 `RX.NOTIONS` signalée « à revoir » en cas d’erreur.
 
-### Régénérer le guide du professeur
+### Guide du professeur
 
 Les corrigés du guide sont produits **à partir de `docs/js/data.js`** : après
-une modification du contenu, régénérez le PDF pour qu’il reste identique au
-site. Il faut Node.js et Playwright :
-
-```bash
-npm install playwright
-```
-
-```bash
-npx playwright install chromium
-```
-
-```bash
-node outils/generer-guide.js
-```
-
-Le texte rédigé du guide (déroulé, script des points prof, précisions
-scientifiques…) se trouve dans `prof/guide-prof.html`.
+une modification du contenu, régénérez le guide (conservé hors de ce dépôt)
+pour qu’il reste identique au site.
 
 ## Tester en local
 
@@ -165,12 +148,6 @@ docs/                    site des élèves (publié)
   js/app.js              écrans : accueil, parcours, parties, bilan, projection, fiche
   assets/                polices et icône
   vendor/qrcode.js       générateur de QR code
-prof/
-  guide-prof.pdf         guide du professeur
-  guide-prof.html        source du guide (textes rédigés)
-  guide.css, guide.js    mise en page et génération des corrigés
-outils/
-  generer-guide.js       génère prof/guide-prof.pdf
 ```
 
 Le site est en HTML, CSS et JavaScript simples : pas d’installation, pas
